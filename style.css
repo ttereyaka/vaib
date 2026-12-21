@@ -93,7 +93,10 @@ header {
 }
 
 button {
+
   background: #2563eb;
+
+  background: #e11d48;
   color: #fff;
   border: none;
   border-radius: 10px;
