@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAIB — Карта привычек друзей</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">VAIB</div>
+      <div class="badge" id="topSummary">0/0 выполнено</div>
+    </header>
+
+    <div class="msg" id="noticeBox"></div>
+
+    <!-- ВКЛАДКА 1: КАРТА И ДРУЗЬЯ -->
+    <div class="screen active" id="tab-map">
+      <div id="map"></div>
+
+      <div class="box">
+        <h3 id="selectedName">Выбери друга</h3>
+        <div class="small" id="selectedInfo">Нажми на друга в списке или на маркер на карте</div>
+        <div style="margin-top: 8px;">
+          <button class="green" onclick="openCheckin()">Я в деле</button>
+          <button onclick="sendPing()">Звуковой пинок</button>
+          <button class="secondary" onclick="sendReaction('🔥')">Огонёк</button>
+          <button class="secondary" onclick="openProofModal()">Фото-пруф</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3>Друзья и привычки (из habits.csv)</h3>
+        <div id="friendsContainer"></div>
+      </div>
+
+      <div class="box" id="checkinBox" style="display: none;">
+        <h3>Отметить выполнение привычки</h3>
+        <label class="small">Кто отмечает:</label>
+        <select id="checkinSelect"></select>
+        <label class="small">Где сейчас:</label>
+        <input type="text" id="checkinPlace" placeholder="Например: Парк у дома" />
+        <button class="green" onclick="saveCheckin()">Сохранить (+1 день)</button>
+        <button class="secondary" onclick="closeCheckin()">Отмена</button>
+      </div>
+
+      <div class="box" id="proofModalBox" style="display: none;">
+        <h3>Фото-пруф привычки</h3>
+        <video id="video" autoplay playsinline></video>
+        <canvas id="canvas" style="display: none;"></canvas>
+        <div>
+          <button onclick="takePhoto()">Сделать фото</button>
+          <label class="badge" style="cursor: pointer; display: inline-block; margin-top: 6px;">
+            Загрузить файл
+            <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="loadPhotoFile(event)" />
+          </label>
+        </div>
+        <input type="text" id="proofText" placeholder="Короткий комментарий..." />
+        <button class="green" onclick="addProof()">Добавить в ленту</button>
+        <button class="secondary" onclick="closeProofModal()">Закрыть</button>
+      </div>
+
+      <div class="box" id="proofsFeedBox" style="display: none;">
+        <h3>Фото-пруфы</h3>
+        <div id="proofsFeed"></div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: СОВМЕСТНЫЕ ЧЕЛЛЕНДЖИ -->
+    <div class="screen" id="tab-challenges">
+      <div class="box">
+        <h3>Совместные челленджи</h3>
+        <div id="challengesList"></div>
+      </div>
+
+      <div class="box">
+        <h3>Создать челлендж</h3>
+        <input type="text" id="challengeName" placeholder="Название челленджа" />
+        <input type="text" id="challengeHabit" placeholder="Какая привычка (например: Бег)" />
+        <button class="green" onclick="createChallenge()">Добавить челлендж</button>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: СТАТИСТИКА И CSV -->
+    <div class="screen" id="tab-stats">
+      <div class="box">
+        <h3>Статистика команды</h3>
+        <div id="statsText" class="small"></div>
+        <div class="bar-bg">
+          <div class="bar-fill" id="statsBar"></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3>Файл habits.csv</h3>
+        <p class="small">
+          Данные лежат в отдельном файле <b>habits.csv</b> рядом с <b>index.html</b>.
+          Чтобы браузер прочитал CSV через <code>fetch</code>, запускай папку через локальный сервер (например, <code>python -m http.server</code>).
+        </p>
+        <button onclick="downloadCsv()">Скачать обновлённый CSV</button>
+        <button class="secondary" onclick="reloadFromCsv()">Загрузить habits.csv заново</button>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="active" id="nav-map" onclick="switchTab('map')">Карта</button>
+      <button id="nav-challenges" onclick="switchTab('challenges')">Челленджи</button>
+      <button id="nav-stats" onclick="switchTab('stats')">Статистика</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
