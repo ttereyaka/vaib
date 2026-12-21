@@ -26,6 +26,16 @@ var photoData = "";
 var stream = null;
 var map = null;
 var markers = [];
+var soundContext = null;
+var soundNodes = {};
+var soundPlaying = false;
+var soundLayers = JSON.parse(localStorage.getItem("vaibSoundMix") || "null") || [
+  { id: "rain", name: "Дождь", category: "Природа", on: true, volume: 42 },
+  { id: "fire", name: "Камин", category: "Уют", on: false, volume: 28 },
+  { id: "forest", name: "Ночной лес", category: "Природа", on: false, volume: 30 },
+  { id: "vinyl", name: "Виниловый шум", category: "Фон", on: false, volume: 15 },
+  { id: "piano", name: "Далёкое пианино", category: "Музыка", on: false, volume: 20 }
+];
 
 function showNotice(text) {
   var box = document.getElementById("noticeBox");
@@ -37,7 +47,7 @@ function showNotice(text) {
 }
 
 function switchTab(tabName) {
-  var tabs = ["map", "challenges", "stats"];
+  var tabs = ["map", "challenges", "stats", "sounds"];
   for (var i = 0; i < tabs.length; i++) {
     var t = tabs[i];
     document.getElementById("tab-" + t).classList.remove("active");
@@ -51,6 +61,107 @@ function switchTab(tabName) {
       map.invalidateSize();
     }, 100);
   }
+  if (tabName === "sounds") renderSoundLayers();
+}
+
+function renderSoundLayers() {
+  var root = document.getElementById("soundLayers");
+  if (!root) return;
+  root.innerHTML = "";
+  soundLayers.forEach(function (layer) {
+    var row = document.createElement("div");
+    row.className = "sound-layer";
+    var text = document.createElement("div");
+    text.className = "sound-layer-title";
+    text.innerHTML = "<b>" + layer.name + "</b><span class='small'>" + layer.category + "</span>";
+    var toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.checked = layer.on;
+    toggle.setAttribute("aria-label", "Включить " + layer.name);
+    toggle.onchange = function () { layer.on = toggle.checked; saveSoundMix(); renderSoundLayers(); if (soundPlaying) syncSoundNodes(); };
+    var range = document.createElement("input");
+    range.type = "range"; range.min = "0"; range.max = "100"; range.value = layer.volume;
+    range.setAttribute("aria-label", "Громкость: " + layer.name);
+    var value = document.createElement("span"); value.className = "sound-volume"; value.textContent = layer.volume + "%";
+    range.oninput = function () { layer.volume = Number(range.value); value.textContent = layer.volume + "%"; saveSoundMix(); if (soundNodes[layer.id]) soundNodes[layer.id].gain.gain.setTargetAtTime(layer.volume / 600, soundContext.currentTime, .12); };
+    row.appendChild(text); row.appendChild(toggle); row.appendChild(range); row.appendChild(value); root.appendChild(row);
+  });
+}
+
+function saveSoundMix() { localStorage.setItem("vaibSoundMix", JSON.stringify(soundLayers)); }
+
+function createSoundNode(layer) {
+  var ctx = soundContext;
+  var gain = ctx.createGain(); gain.gain.value = Math.max(.001, layer.volume / 600); gain.connect(ctx.destination);
+  var size = ctx.sampleRate * 4;
+  var buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * (layer.id === "vinyl" ? .22 : .65);
+  var source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
+  var filter = ctx.createBiquadFilter(); filter.type = "lowpass";
+  filter.frequency.value = layer.id === "fire" ? 650 : layer.id === "forest" ? 1100 : layer.id === "vinyl" ? 6000 : 2600;
+  source.connect(filter); filter.connect(gain); source.start();
+  soundNodes[layer.id] = { gain: gain, source: source };
+}
+
+function syncSoundNodes() {
+  soundLayers.forEach(function (layer) {
+    if (layer.on && !soundNodes[layer.id]) createSoundNode(layer);
+    if (!layer.on && soundNodes[layer.id]) stopSoundNode(layer.id);
+    if (layer.on && soundNodes[layer.id]) soundNodes[layer.id].gain.gain.setTargetAtTime(layer.volume / 600, soundContext.currentTime, .12);
+  });
+}
+
+function stopSoundNode(id) {
+  var node = soundNodes[id];
+  if (!node) return;
+  node.gain.gain.setTargetAtTime(0, soundContext.currentTime, .18);
+  setTimeout(function () { try { node.source.stop(); } catch (e) {} if (soundNodes[id] === node) delete soundNodes[id]; }, 800);
+}
+
+function toggleSoundPlayback() {
+  if (!soundLayers.some(function (layer) { return layer.on; })) { showNotice("Включи хотя бы один звуковой слой"); return; }
+  if (!soundContext) soundContext = new (window.AudioContext || window.webkitAudioContext)();
+  if (soundPlaying) {
+    Object.keys(soundNodes).forEach(stopSoundNode);
+    soundPlaying = false;
+    document.getElementById("soundPlay").textContent = "▶ Включить микс";
+    document.getElementById("soundStatus").textContent = "На паузе";
+  } else {
+    soundContext.resume().then(function () { syncSoundNodes(); soundPlaying = true; });
+    document.getElementById("soundPlay").textContent = "Ⅱ Пауза";
+    document.getElementById("soundStatus").textContent = "Звучит у вас";
+  }
+}
+
+function loadSoundPreset(name) {
+  var sets = {
+    focus: { rain: 44, vinyl: 13 },
+    cozy: { rain: 28, fire: 50, piano: 18 },
+    night: { forest: 42, vinyl: 9 }
+  };
+  var selected = sets[name] || {};
+  soundLayers.forEach(function (layer) { layer.on = Object.prototype.hasOwnProperty.call(selected, layer.id); if (layer.on) layer.volume = selected[layer.id]; });
+  saveSoundMix(); renderSoundLayers(); if (soundPlaying) syncSoundNodes();
+  showNotice("Микс загружен — нажми воспроизведение");
+}
+
+function shareSoundMix() {
+  var payload = btoa(unescape(encodeURIComponent(JSON.stringify(soundLayers))));
+  var url = location.href.split("#")[0] + "#vaib-mix=" + payload;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(function () { showNotice("Ссылка на микс скопирована"); }).catch(function () { prompt("Скопируй ссылку на микс:", url); });
+  } else prompt("Скопируй ссылку на микс:", url);
+}
+
+function loadSharedSoundMix() {
+  var value = location.hash.match(/#vaib-mix=(.+)/);
+  if (!value) return;
+  try {
+    var shared = JSON.parse(decodeURIComponent(escape(atob(value[1]))));
+    if (Array.isArray(shared)) soundLayers = shared.filter(function (item) { return soundLayers.some(function (known) { return known.id === item.id; }); });
+    saveSoundMix(); renderSoundLayers(); showNotice("Микс друга загружен");
+  } catch (e) { showNotice("Не удалось загрузить ссылку на микс"); }
 }
 
 // Простой разбор CSV-строк
@@ -414,4 +525,6 @@ function downloadCsv() {
   URL.revokeObjectURL(url);
 }
 
+renderSoundLayers();
+loadSharedSoundMix();
 loadCsv();
