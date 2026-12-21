@@ -104,10 +104,34 @@
       </div>
     </div>
 
+    <!-- ВКЛАДКА 4: ФОНОВЫЕ ЗВУКИ -->
+    <div class="screen" id="tab-sounds">
+      <div class="box sound-intro">
+        <div class="small">ТИХАЯ КОМНАТА</div>
+        <h3>Звуки для своего ритма</h3>
+        <p class="small">Собери спокойный фон для работы, отдыха или учёбы.</p>
+        <div class="sound-player"><button class="green" id="soundPlay" onclick="toggleSoundPlayback()">▶ Включить микс</button><span id="soundStatus" class="small">На паузе</span></div>
+      </div>
+      <div class="box">
+        <div class="sound-head"><h3>Звуковые слои</h3><button class="secondary" onclick="shareSoundMix()">Поделиться миксом</button></div>
+        <div id="soundLayers"></div>
+      </div>
+      <div class="box">
+        <h3>Готовые миксы</h3>
+        <div class="sound-presets">
+          <button class="secondary" onclick="loadSoundPreset('focus')">Сосредоточиться</button>
+          <button class="secondary" onclick="loadSoundPreset('cozy')">Уютный вечер</button>
+          <button class="secondary" onclick="loadSoundPreset('night')">Ночной лес</button>
+        </div>
+      </div>
+      <div class="box small">Звуки создаются прямо в браузере. Ссылка делится настройками микса; для живой синхронизации между друзьями понадобится сервер.</div>
+    </div>
+
     <div class="bottom-nav">
       <button class="active" id="nav-map" onclick="switchTab('map')">Карта</button>
       <button id="nav-challenges" onclick="switchTab('challenges')">Челленджи</button>
       <button id="nav-stats" onclick="switchTab('stats')">Статистика</button>
+      <button id="nav-sounds" onclick="switchTab('sounds')">Звуки</button>
     </div>
   </div>
 
