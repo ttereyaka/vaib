@@ -29,6 +29,9 @@ var markers = [];
 var soundContext = null;
 var soundNodes = {};
 var soundPlaying = false;
+var soundTimerInterval = null;
+var soundTimerTimeout = null;
+var soundTimerEndsAt = 0;
 var soundLayers = JSON.parse(localStorage.getItem("vaibSoundMix") || "null") || [
   { id: "rain", name: "Дождь", category: "Природа", on: true, volume: 42 },
   { id: "fire", name: "Камин", category: "Уют", on: false, volume: 28 },
@@ -132,6 +135,43 @@ function toggleSoundPlayback() {
     document.getElementById("soundPlay").textContent = "Ⅱ Пауза";
     document.getElementById("soundStatus").textContent = "Звучит у вас";
   }
+}
+
+function startSoundTimer() {
+  if (!soundPlaying) { showNotice("Сначала включи звуковой микс"); return; }
+  var minutes = Number(document.getElementById("soundTimerDuration").value);
+  cancelSoundTimer(true);
+  soundTimerEndsAt = Date.now() + minutes * 60 * 1000;
+  document.getElementById("soundTimerCancel").hidden = false;
+  updateSoundTimerStatus();
+  soundTimerInterval = setInterval(updateSoundTimerStatus, 1000);
+  soundTimerTimeout = setTimeout(function () {
+    cancelSoundTimer(true);
+    if (soundPlaying) toggleSoundPlayback();
+    document.getElementById("soundTimerStatus").textContent = "Микс остановлен по таймеру";
+    showNotice("Таймер завершён, микс остановлен");
+  }, minutes * 60 * 1000);
+  showNotice("Таймер запущен");
+}
+
+function updateSoundTimerStatus() {
+  var remaining = Math.max(0, Math.ceil((soundTimerEndsAt - Date.now()) / 1000));
+  var minutes = Math.floor(remaining / 60);
+  var seconds = String(remaining % 60).padStart(2, "0");
+  document.getElementById("soundTimerStatus").textContent = "Микс остановится через " + minutes + ":" + seconds;
+}
+
+function cancelSoundTimer(silent) {
+  if (soundTimerInterval !== null) clearInterval(soundTimerInterval);
+  if (soundTimerTimeout !== null) clearTimeout(soundTimerTimeout);
+  soundTimerInterval = null;
+  soundTimerTimeout = null;
+  soundTimerEndsAt = 0;
+  var status = document.getElementById("soundTimerStatus");
+  var cancelButton = document.getElementById("soundTimerCancel");
+  if (status) status.textContent = "Таймер не запущен";
+  if (cancelButton) cancelButton.hidden = true;
+  if (!silent) showNotice("Таймер остановки звука отменён");
 }
 
 function loadSoundPreset(name) {

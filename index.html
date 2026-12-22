@@ -112,6 +112,24 @@
         <p class="small">Собери спокойный фон для работы, отдыха или учёбы.</p>
         <div class="sound-player"><button class="green" id="soundPlay" onclick="toggleSoundPlayback()">▶ Включить микс</button><span id="soundStatus" class="small">На паузе</span></div>
       </div>
+      <div class="box sound-timer-box">
+        <div class="sound-timer-heading">
+          <div>
+            <h3>Таймер звука</h3>
+            <div class="small" id="soundTimerStatus" aria-live="polite">Таймер не запущен</div>
+          </div>
+          <div class="sound-timer-controls">
+            <label class="small" for="soundTimerDuration">Остановить через</label>
+            <select id="soundTimerDuration">
+              <option value="15">15 минут</option>
+              <option value="30">30 минут</option>
+              <option value="60">60 минут</option>
+            </select>
+            <button class="secondary" id="soundTimerStart" onclick="startSoundTimer()">Запустить таймер</button>
+            <button class="secondary" id="soundTimerCancel" onclick="cancelSoundTimer()" hidden>Отменить таймер</button>
+          </div>
+        </div>
+      </div>
       <div class="box">
         <div class="sound-head"><h3>Звуковые слои</h3><button class="secondary" onclick="shareSoundMix()">Поделиться миксом</button></div>
         <div id="soundLayers"></div>
