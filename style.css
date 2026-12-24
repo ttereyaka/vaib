@@ -205,10 +205,21 @@ video, canvas {
 .sound-volume { text-align: right; font-size: 11px; color: #cfc4e7; }
 .sound-presets { display: flex; flex-wrap: wrap; gap: 5px; }
 .sound-presets button { margin: 0; }
+.sound-timer-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sound-timer-heading h3 { margin: 0 0 5px; }
+.sound-timer-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.sound-timer-controls select { width: auto; margin: 0; }
+.sound-timer-controls button { margin: 0; }
 button:focus-visible, input:focus-visible { outline: 2px solid #e9d5ff; outline-offset: 2px; }
 
 @media (max-width: 360px) {
   .sound-layer { grid-template-columns: minmax(80px, 1fr) 20px minmax(65px, 1fr) 34px; gap: 6px; }
   .sound-layer-title { font-size: 11px; }
   .sound-head { align-items: flex-start; flex-direction: column; }
+}
+
+@media (max-width: 430px) {
+  .sound-timer-heading { align-items: flex-start; flex-direction: column; }
+  .sound-timer-controls { width: 100%; }
+  .sound-timer-controls select { flex: 1; }
 }
