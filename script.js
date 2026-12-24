@@ -21,6 +21,84 @@ var challenges = [
   { title: "Утренняя пробежка вместе", habit: "Бегаем по утрам", doneCount: 3 },
   { title: "Читаем каждый день", habit: "20 страниц в день", doneCount: 2 }
 ];
+var progressKey = "vaibProgressV1";
+var habitProgress = {};
+
+function localDay(date) {
+  return date.getFullYear() + "-" +
+    String(date.getMonth() + 1).padStart(2, "0") + "-" +
+    String(date.getDate()).padStart(2, "0");
+}
+
+function habitKey(friend) {
+  return JSON.stringify([friend.name, friend.habit]);
+}
+
+function loadProgress() {
+  try {
+    var saved = JSON.parse(
+      localStorage.getItem(progressKey) || "null"
+    );
+
+    if (!saved) return;
+
+    if (saved.habits && typeof saved.habits === "object") {
+      habitProgress = saved.habits;
+    }
+
+    if (Array.isArray(saved.challenges)) {
+      challenges = saved.challenges.filter(function (ch) {
+        return ch &&
+          typeof ch.title === "string" &&
+          typeof ch.habit === "string" &&
+          Number.isInteger(ch.doneCount) &&
+          ch.doneCount >= 0;
+      });
+    }
+  } catch (e) {
+    // При ошибке используются исходные данные.
+  }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(
+      progressKey,
+      JSON.stringify({
+        habits: habitProgress,
+        challenges: challenges
+      })
+    );
+  } catch (e) {
+    showNotice("Не удалось сохранить прогресс");
+  }
+}
+
+function restoreHabits() {
+  var today = localDay(new Date());
+
+  friends.forEach(function (friend) {
+    var key = habitKey(friend);
+    var saved = habitProgress[key];
+
+    if (saved && Number.isInteger(saved.streak)) {
+      friend.streak = saved.streak;
+      friend.done = saved.lastDay === today;
+
+      if (saved.place) {
+        friend.place = saved.place;
+      }
+    } else {
+      habitProgress[key] = {
+        streak: friend.streak,
+        lastDay: friend.done ? today : null,
+        place: friend.place
+      };
+    }
+  });
+
+  saveProgress();
+}
 var proofs = [];
 var photoData = "";
 var stream = null;
@@ -207,6 +285,7 @@ function reloadFromCsv() {
 }
 
 function startApp() {
+  restoreHabits();
   if (!map) {
     map = L.map("map").setView([59.9386, 30.3141], 12);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -296,9 +375,12 @@ function renderChallenges() {
 
 function markChallenge(idx) {
   var total = friends.length || 1;
+
   if (challenges[idx].doneCount < total) {
     challenges[idx].doneCount += 1;
+    saveProgress();
   }
+
   renderChallenges();
   showNotice("Прогресс по челленджу обновлён");
 }
@@ -315,6 +397,7 @@ function createChallenge() {
     habit: habit || "Общая привычка",
     doneCount: 1
   });
+  saveProgress();
   document.getElementById("challengeName").value = "";
   document.getElementById("challengeHabit").value = "";
   renderChallenges();
@@ -418,15 +501,63 @@ function closeCheckin() {
 }
 
 function saveCheckin() {
-  var idx = parseInt(document.getElementById("checkinSelect").value, 10) || 0;
-  var place = document.getElementById("checkinPlace").value.trim();
-  friends[idx].done = true;
-  friends[idx].streak += 1;
-  if (place) friends[idx].place = place;
+  var idx = parseInt(
+    document.getElementById("checkinSelect").value,
+    10
+  ) || 0;
+
+  var place = document.getElementById(
+    "checkinPlace"
+  ).value.trim();
+
+  if (!friends[idx]) return;
+
+  var friend = friends[idx];
+  var key = habitKey(friend);
+
+  var saved = habitProgress[key] || {
+    streak: friend.streak,
+    lastDay: null
+  };
+
+  var now = new Date();
+  var today = localDay(now);
+
+  var yesterday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - 1
+  );
+
+  if (saved.lastDay !== today) {
+    friend.streak =
+      saved.lastDay &&
+      saved.lastDay !== localDay(yesterday)
+        ? 1
+        : saved.streak + 1;
+  }
+
+  friend.done = true;
+
+  if (place) {
+    friend.place = place;
+  }
+
+  habitProgress[key] = {
+    streak: friend.streak,
+    lastDay: today,
+    place: friend.place
+  };
+
+  saveProgress();
+
   selectedIndex = idx;
   closeCheckin();
   renderAll();
-  showNotice("Привычка отмечена для " + friends[idx].name);
+
+  showNotice(
+    "Привычка отмечена для " + friend.name
+  );
 }
 
 function openProofModal() {
@@ -524,7 +655,10 @@ function downloadCsv() {
   a.click();
   URL.revokeObjectURL(url);
 }
-
+loadProgress();
+renderSoundLayers();
+loadSharedSoundMix();
+loadCsv();
 renderSoundLayers();
 loadSharedSoundMix();
 loadCsv();
